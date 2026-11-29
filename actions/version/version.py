@@ -112,8 +112,11 @@ def write_pyproject(path: Path, version: str) -> None:
 
 def write_package_json(path: Path, version: str) -> None:
     text = path.read_text()
-    # Only the top-level key: two-space or tab indented, before any nested object.
-    text, n = re.subn(r'(?m)^(  |\t)("version"\s*:\s*)"[^"]*"', rf'\1\2"{version}"', text, count=1)
+    # Only the top-level key: at the indent of the file's first key (two spaces, four, a tab ...), before any nested
+    # object — nested keys sit deeper.
+    first = re.search(r'(?m)^([ \t]+)"', text)
+    indent = re.escape(first.group(1)) if first else "(?!)"
+    text, n = re.subn(rf'(?m)^({indent})("version"\s*:\s*)"[^"]*"', rf'\g<1>\g<2>"{version}"', text, count=1)
     if not n:
         fail(f'{path}: no top-level "version" field')
     path.write_text(text)
