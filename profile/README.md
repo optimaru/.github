@@ -3,7 +3,8 @@
   <img alt="optimaru" src="./logo.svg" width="300">
 </picture>
 
-The optimaru project develops open-source tools to solve real-world combinatorial optimization problems — scheduling, routing and assignment.
+optimaru develops tools for scheduling, routing and assignment.
+
 - [optimaru](https://github.com/optimaru/optimaru), a dependency-free, header-only C++17 metaheuristic solver engine with Python bindings and 20+ ready-to-run use cases, benchmarked against Google OR-Tools.
   It comes in a free edition and a paid edition; only the free edition is open source.
 
