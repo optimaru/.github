@@ -1,15 +1,15 @@
 # version
 
-Release versioning for the deploy workflows of the optimaru repositories.
+Assigns and publishes release versions for optimaru deployment workflows.
 
 | Deploy | Tag | `pyproject.toml` | `package.json` | GitHub release |
 | --- | --- | --- | --- | --- |
 | prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor (default), patch) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
 | stage | `vX.Y.Z-stageN`: the latest `vX.Y.Z`, N counting up from 0 | `X.Y.Z+stageN` in the build only | `X.Y.Z-stageN` in the build only | no |
 
-With no `vX.Y.Z` tag yet, the version in the first listed file is the base. A `uv.lock`
-or `package-lock.json` next to a versioned file follows it. Tags and the prod commit are
-pushed only after the deploy succeeded.
+If the repository has no `vX.Y.Z` tag, the action starts from the version in the first file
+listed in `files`. It also updates any adjacent `uv.lock` or `package-lock.json`.
+The publish step pushes the tag and, for production, the version commit after deployment succeeds.
 
 ```yaml
 permissions:
