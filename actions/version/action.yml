@@ -10,9 +10,9 @@ inputs:
     description: prod or stage
     required: true
   bump:
-    description: major, minor or patch (prod only)
+    description: major, minor or patch (prod only); empty means patch
     required: false
-    default: minor
+    default: patch
   files:
     description: >-
       Versioned files or globs, one per line: pyproject.toml (a uv.lock next to it follows) or

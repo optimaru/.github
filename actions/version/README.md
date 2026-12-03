@@ -4,7 +4,7 @@ Assigns and publishes release versions for optimaru deployment workflows.
 
 | Deploy | Tag | `pyproject.toml` | `package.json` | GitHub release |
 | --- | --- | --- | --- | --- |
-| prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor (default), patch) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
+| prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor, patch (default; also when the caller passes an empty bump)) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
 | stage | `vX.Y.Z-stageN`: the latest `vX.Y.Z`, N counting up from 0 | `X.Y.Z+stageN` in the build only | `X.Y.Z-stageN` in the build only | no |
 
 If the repository has no `vX.Y.Z` tag, the action starts from the version in the first file

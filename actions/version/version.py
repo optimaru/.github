@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Versioning shared by the deploy workflows of the optimaru repositories.
 
-Production releases are `vX.Y.Z`: the caller picks major, minor or patch and the
-latest production tag is raised accordingly. Stage deploys are
+Production releases are `vX.Y.Z`: the caller picks major, minor or patch (patch
+when it passes none) and the latest production tag is raised accordingly. Stage deploys are
 `vX.Y.Z-stageN`: the latest production version with a counter that starts at 0
 and grows with each stage deploy of that version. With no production tag yet,
 the version in the first versioned file is the base (0.0.0 if there is none).
@@ -172,7 +172,8 @@ def plan() -> None:
         semver = pep440 = fmt(version)
         existing = "true"
     elif environment == "prod":
-        bump = os.environ.get("BUMP", "")
+        # Empty (a push or schedule run has no inputs) means the default, patch.
+        bump = os.environ.get("BUMP", "") or "patch"
         major, minor, patch = base
         if bump == "major":
             version = (major + 1, 0, 0)
