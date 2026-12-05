@@ -1,0 +1,48 @@
+name: design-access
+description: >-
+  Let git, pnpm and pub read the private optimaru/design repository (design tokens and marks) in this job,
+  with its read-only deploy key (the DESIGN_DEPLOY_KEY org secret). Run it after actions/checkout and before
+  `pnpm install` or `flutter pub get`.
+  It leaves nothing behind on the runner: the key and the host keys go to RUNNER_TEMP and git is pointed at
+  them through job environment variables (GIT_SSH_COMMAND, GIT_CONFIG_*), not through ~/.ssh or the global
+  git config, so self-hosted runners stay clean.
+
+inputs:
+  ssh-key:
+    description: The private half of optimaru/design's read-only deploy key (secrets.DESIGN_DEPLOY_KEY).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Read access to optimaru/design
+      shell: bash
+      env:
+        KEY: ${{ inputs.ssh-key }}
+      run: |
+        set -euo pipefail
+        if [ -z "$KEY" ]; then
+          echo "::error::DESIGN_DEPLOY_KEY is empty. It is an org secret of optimaru shared with this repository (optimaru/design README)."
+          exit 1
+        fi
+        dir="$RUNNER_TEMP/design-access"
+        mkdir -p "$dir"
+        printf '%s\n' "$KEY" > "$dir/key"
+        chmod 600 "$dir/key"
+        # GitHub's published host keys (api.github.com/meta, ssh_keys).
+        cat > "$dir/known_hosts" <<'HOSTS'
+        github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+        github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+        github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+        HOSTS
+        {
+          echo "GIT_SSH_COMMAND=ssh -i $dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$dir/known_hosts -o StrictHostKeyChecking=yes"
+          # pub (pubspec.yaml) names the https address; pnpm's lockfile already names the ssh one.
+          echo "GIT_CONFIG_COUNT=1"
+          echo "GIT_CONFIG_KEY_0=url.ssh://git@github.com/optimaru/design.insteadOf"
+          echo "GIT_CONFIG_VALUE_0=https://github.com/optimaru/design"
+        } >> "$GITHUB_ENV"
+        GIT_SSH_COMMAND="ssh -i $dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$dir/known_hosts -o StrictHostKeyChecking=yes" \
+          git ls-remote ssh://git@github.com/optimaru/design.git HEAD > /dev/null \
+          || { echo "::error::The deploy key in DESIGN_DEPLOY_KEY cannot read optimaru/design."; exit 1; }
+
