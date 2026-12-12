@@ -38,7 +38,10 @@ Version = tuple[int, int, int]
 
 
 def git(*args: str, check: bool = True) -> str:
-    result = subprocess.run(["git", *args], check=check, capture_output=True, text=True)
+    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    if check and result.returncode != 0:
+        # The output is captured, so say why git failed before stopping.
+        fail(f"git {' '.join(args)}: {(result.stderr or result.stdout).strip()}")
     return result.stdout.strip()
 
 
