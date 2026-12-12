@@ -2,8 +2,9 @@ name: version publish
 description: >-
   After a successful deploy. stage: push the vX.Y.Z-stageN tag on the deployed commit.
   prod: commit the versioned files on top of the deployed commit, tag it vX.Y.Z, push the
-  tag, bring the commit to the default branch, and create the GitHub release with generated
-  notes. Needs `contents: write` and the outputs of the version action.
+  tag, bring the commit to the default branch (through a pull request where the branch takes
+  nothing else; that needs `pull-requests: write`), and create the GitHub release with
+  generated notes. Needs `contents: write` and the outputs of the version action.
 
 inputs:
   environment:
@@ -33,7 +34,7 @@ inputs:
     required: false
     default: main
   token:
-    description: token for the release
+    description: token for the release and the version pull request
     required: false
     default: ${{ github.token }}
 
