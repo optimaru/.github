@@ -1,19 +1,19 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./logo-dark.svg">
-    <img alt="optimaru" src="./logo.svg" width="260">
+    <img alt="optimaru" src="./logo.svg" width="350">
   </picture>
 </p>
 
 <h1 align="center">Plan routes, shifts, and timetables</h1>
 
-<p align="center">An open-source optimization solver with a header-only C++17 engine and ready-to-run Python models.</p>
+<p align="center">An open-source solver with ready-to-run Python models and a dependency-free, header-only C++17 engine.</p>
 
 <p align="center">
-  <a href="https://github.com/optimaru/optimaru#quick-start"><strong>Quickstart</strong></a> ·
+  <a href="https://github.com/optimaru/optimaru#quick-start"><strong>Quick start</strong></a> ·
   <a href="https://optimaru.github.io/optimaru/">Python docs</a> ·
   <a href="https://app.optimaru.com/demos/vehicle-routing/">Try the routing demo</a> ·
-  <a href="https://optimaru.com/en/">Website</a>
+  <a href="https://optimaru.com">Website</a>
 </p>
 
 ## Vehicle routing in action

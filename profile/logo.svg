@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="305" height="96" viewBox="0 0 305 96" role="img" aria-label="optimaru">
+<svg xmlns="http://www.w3.org/2000/svg" width="414" height="96" viewBox="-54 0 414 96" role="img" aria-label="optimaru">
   <!-- 마루: a search path climbing to the peak (the optimum). The peak is a lit green lamp. -->
   <polyline points="8,80 26,58 40,68 60,30 76,46 92,14" fill="none" stroke="#0F1512" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="8" cy="80" r="5" fill="#0F1512"/>
