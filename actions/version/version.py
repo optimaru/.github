@@ -12,7 +12,8 @@ the version in the first versioned file is the base (0.0.0 if there is none).
   publish  after the deploy succeeded: stage pushes its tag on the deployed
            commit; prod commits the versioned files on top of the deployed
            commit, tags that commit, pushes the tag, brings the commit to the
-           default branch and creates the GitHub release with generated notes.
+           default branch (through a pull request where the branch takes
+           nothing else) and creates the GitHub release with generated notes.
 
 Versioned files: `pyproject.toml` gets the PEP 440 form (`1.2.3`,
 `1.2.3+stage0`) and a `uv.lock` next to it follows; `package.json` (and a
@@ -211,19 +212,44 @@ def plan() -> None:
 # --- publish ---------------------------------------------------------------------------------
 
 
-def push_to_default_branch(commit: str) -> None:
-    """Fast-forward the default branch to the release commit, or replay it on top if it moved."""
+def run(*args: str) -> bool:
+    return subprocess.run(args).returncode == 0
+
+
+def merge_through_pull_request(commit: str, branch: str, tag: str) -> bool:
+    """Where the branch only takes pull requests: open one with the version commit and merge it."""
+    head = f"release/{tag}"
+    if not run("git", "push", "--force", "origin", f"{commit}:refs/heads/{head}"):
+        return False
+    title = f"Release {tag} [skip ci]"
+    body = f"Version files of {tag}, opened by the deploy because {branch} only takes pull requests."
+    merged = run("gh", "pr", "create", "--base", branch, "--head", head, "--title", title, "--body", body) and run(
+        "gh", "pr", "merge", head, "--squash", "--subject", title, "--body", ""
+    )
+    # Merged or not, the branch has served; an open pull request closes with it.
+    run("git", "push", "origin", "--delete", head)
+    return merged
+
+
+def push_to_default_branch(commit: str, tag: str) -> None:
+    """Bring the release commit to the default branch: fast-forward, replay on top if the branch
+    moved, and through a pull request if the branch refuses direct pushes."""
     branch = os.environ.get("BRANCH") or "main"
-    if subprocess.run(["git", "push", "origin", f"{commit}:refs/heads/{branch}"]).returncode == 0:
+    if run("git", "push", "origin", f"{commit}:refs/heads/{branch}"):
         return
     git("fetch", "--quiet", "origin", branch)
     git("checkout", "--quiet", "--detach", "FETCH_HEAD")
-    picked = subprocess.run(["git", "cherry-pick", commit], capture_output=True, text=True)
-    if picked.returncode == 0 and subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"]).returncode == 0:
+    if subprocess.run(["git", "cherry-pick", commit], capture_output=True, text=True).returncode != 0:
+        git("cherry-pick", "--abort", check=False)
+        print(f"::warning::The version commit of {tag} conflicts with {branch}. Raise the version files there in a PR.")
+        return
+    head = git("rev-parse", "HEAD")
+    if run("git", "push", "origin", f"{head}:refs/heads/{branch}") or merge_through_pull_request(head, branch, tag):
         return
     print(
-        f"::warning::Could not bring the version commit to {branch} (it moved or is protected). "
-        f"The release tag is pushed; raise the version files on {branch} in a PR."
+        f"::warning::Could not bring the version commit of {tag} to {branch}. The release tag is pushed. "
+        f"If {branch} only takes pull requests, the job needs `pull-requests: write` and the organization "
+        "must allow GitHub Actions to create pull requests; until then raise the version files in a PR."
     )
 
 
@@ -248,7 +274,7 @@ def publish() -> None:
         git("push", "origin", f"refs/tags/{tag}")
         print(f"pushed {tag} on {target}")
         if environment == "prod" and target != sha:
-            push_to_default_branch(target)
+            push_to_default_branch(target, tag)
 
     if environment == "prod" and os.environ.get("RELEASE", "true") == "true":
         if subprocess.run(["gh", "release", "view", tag], capture_output=True).returncode == 0:

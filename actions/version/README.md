@@ -14,6 +14,7 @@ The publish step pushes the tag and, for production, the version commit after de
 ```yaml
 permissions:
   contents: write
+  pull-requests: write # only where main takes pull requests alone
 steps:
   - uses: actions/checkout@v4
   - id: version
@@ -39,6 +40,11 @@ whose prod deploys run from tags use this: a dispatch workflow raises the versio
 `publish` and `release: false`, then starts the deploy on the new tag.
 
 The prod version commit is pushed to `main` with `GITHUB_TOKEN`, which starts no other
-workflow. If `main` moved meanwhile the commit is replayed on top; if `main` refuses the
-push (a ruleset without a bypass for GitHub Actions), the tag and release still go out and
-a warning says to raise the files in a PR.
+workflow. If `main` moved meanwhile the commit is replayed on top. If `main` refuses the
+push (a ruleset that requires pull requests), the action opens a pull request
+`Release vX.Y.Z [skip ci]` from `release/vX.Y.Z`, squash-merges it and deletes the branch;
+the tag then sits on the release commit, one commit beside `main`, with the same files. That
+path needs `pull-requests: write` on the job, the organization setting "Allow GitHub Actions
+to create and approve pull requests", and a ruleset that asks for no approval or status
+check. If it cannot merge either, the tag and release still go out and a warning says to
+raise the files in a PR.
