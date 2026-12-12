@@ -7,7 +7,7 @@
 
 <h1 align="center">Plan routes, shifts, and timetables</h1>
 
-<p align="center">An open-source solver with ready-to-run Python models and a dependency-free, header-only C++17 engine.</p>
+<p align="center">An open-source solver with ready-to-run Python models and a dependency-free, header-only C++ engine.</p>
 
 <p align="center">
   <a href="https://github.com/optimaru/optimaru#quick-start"><strong>Quick start</strong></a> ·
