@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Versioning shared by the deploy workflows of the optimaru repositories.
 
-Production releases are `vX.Y.Z`: the caller picks major, minor or patch (patch
-when it passes none) and the latest production tag is raised accordingly. Stage deploys are
-`vX.Y.Z-stageN`: the latest production version with a counter that starts at 0
-and grows with each stage deploy of that version. With no production tag yet,
-the version in the first versioned file is the base (0.0.0 if there is none).
+Production releases are calendar versions `vYYYY.M.N`: the year and month of the
+deploy (Asia/Seoul) and N, the deploy's number in that month counting from 1 —
+`v2026.12.7` is the seventh production deploy of December 2026. The day is on the
+GitHub release. Stage deploys are `vX.Y.Z-stageN`: the latest production version
+with a counter that starts at 0 and grows with each stage deploy of that version.
+Releases before the switch (`v0.9.98` and the like) stay as they are and sort below.
 
   plan     work out the version, write it into the versioned files of the
            checkout (so the build carries it) and set the step outputs.
@@ -29,7 +30,9 @@ import re
 import subprocess
 import sys
 import tomllib
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 PROD_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
@@ -150,6 +153,22 @@ def prod_versions(tags: list[str]) -> list[Version]:
     return sorted(tuple(map(int, m.groups())) for t in tags if (m := PROD_TAG.match(t)))
 
 
+ZONE = ZoneInfo("Asia/Seoul")
+
+
+def today() -> datetime:
+    # VERSION_DATE=YYYY-MM-DD pins the month (tests); otherwise the deploy's own time in Seoul.
+    if pinned := os.environ.get("VERSION_DATE"):
+        return datetime.fromisoformat(pinned)
+    return datetime.now(ZONE)
+
+
+def calendar_version(released: list[Version], now: datetime) -> Version:
+    """vYYYY.M.N: N is one more than the highest release of that month, starting at 1."""
+    numbers = [n for y, m, n in released if (y, m) == (now.year, now.month)]
+    return (now.year, now.month, max(numbers) + 1 if numbers else 1)
+
+
 def plan() -> None:
     environment = os.environ["ENVIRONMENT"]
     if environment not in ("prod", "stage"):
@@ -176,17 +195,9 @@ def plan() -> None:
         semver = pep440 = fmt(version)
         existing = "true"
     elif environment == "prod":
-        # Empty (a push or schedule run has no inputs) means the default, patch.
-        bump = os.environ.get("BUMP", "") or "patch"
-        major, minor, patch = base
-        if bump == "major":
-            version = (major + 1, 0, 0)
-        elif bump == "minor":
-            version = (major, minor + 1, 0)
-        elif bump == "patch":
-            version = (major, minor, patch + 1)
-        else:
-            fail(f"bump must be major, minor or patch, not {bump!r}")
+        version = calendar_version(released, today())
+        if os.environ.get("BUMP", "") not in ("", "patch"):
+            print(f"::warning::bump {os.environ['BUMP']!r} is ignored: production versions are vYYYY.M.N.")
         previous = f"v{fmt(released[-1])}" if released else ""
         semver = pep440 = fmt(version)
     else:
