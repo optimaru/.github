@@ -1,7 +1,7 @@
 name: version
 description: >-
   Work out the deploy version and write it into the versioned files of the checkout.
-  prod: vYYYY.M.N, the year and month in Seoul and that month's deploy count from 1 (on a vX.Y.Z tag ref: that version).
+  prod: the latest vX.Y.Z tag raised by `bump` (on a vX.Y.Z tag ref: that version).
   stage: the latest vX.Y.Z with -stageN appended, N counting up from 0.
   Run it after actions/checkout and before the build; run ./publish after the deploy.
 
@@ -10,9 +10,9 @@ inputs:
     description: prod or stage
     required: true
   bump:
-    description: ignored (production versions are calendar versions); kept so older callers keep working
+    description: major, minor or patch (prod only); empty means patch
     required: false
-    default: ""
+    default: patch
   files:
     description: >-
       Versioned files or globs, one per line: pyproject.toml (a uv.lock next to it follows) or

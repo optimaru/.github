@@ -4,13 +4,11 @@ Assigns and publishes release versions for optimaru deployment workflows.
 
 | Deploy | Tag | `pyproject.toml` | `package.json` | GitHub release |
 | --- | --- | --- | --- | --- |
-| prod | `vYYYY.M.N`: year and month of the deploy (Asia/Seoul), N = that month's production deploy count from 1 (`v2026.12.7` = the seventh in December 2026) | `YYYY.M.N`, committed to `main` | `YYYY.M.N`, committed to `main` | yes, notes generated since the previous release |
+| prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor, patch (default; also when the caller passes an empty bump)) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
 | stage | `vX.Y.Z-stageN`: the latest `vX.Y.Z`, N counting up from 0 | `X.Y.Z+stageN` in the build only | `X.Y.Z-stageN` in the build only | no |
 
-Releases from before calendar versions (`v0.9.98` and the like) stay and sort below. The deploy date is on the
-GitHub release (in UTC: a deploy in the first nine hours of a month in Seoul shows the previous day). The `bump` input is ignored (a value other than empty or patch prints a warning); it stays so older
-callers keep working. Stage versions build on the latest `vX.Y.Z`, so a repository with no prod tag yet
-starts from the version in the first file listed in `files`. It also updates any adjacent `uv.lock` or `package-lock.json`.
+If the repository has no `vX.Y.Z` tag, the action starts from the version in the first file
+listed in `files`. It also updates any adjacent `uv.lock` or `package-lock.json`.
 The publish step pushes the tag and, for production, the version commit after deployment succeeds.
 
 ```yaml
@@ -23,6 +21,7 @@ steps:
     uses: optimaru/.github/actions/version@main
     with:
       environment: ${{ inputs.environment == 'prod' && 'prod' || 'stage' }}
+      bump: ${{ inputs.bump }}
       files: |
         pyproject.toml
   # ... build and deploy ...
@@ -49,5 +48,3 @@ path needs `pull-requests: write` on the job, the organization setting "Allow Gi
 to create and approve pull requests", and a ruleset that asks for no approval or status
 check. If it cannot merge either, the tag and release still go out and a warning says to
 raise the files in a PR.
-
-Tests: `python3 -m unittest discover -s actions/version` (the `test` workflow runs them).
