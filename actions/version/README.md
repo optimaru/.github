@@ -8,7 +8,7 @@ Assigns and publishes release versions for optimaru deployment workflows.
 | stage | `vX.Y.Z-stageN`: the latest `vX.Y.Z`, N counting up from 0 | `X.Y.Z+stageN` in the build only | `X.Y.Z-stageN` in the build only | no |
 
 Releases from before calendar versions (`v0.9.98` and the like) stay and sort below. The deploy date is on the
-GitHub release. The `bump` input is ignored (a value other than patch prints a warning); it stays so older
+GitHub release (in UTC: a deploy in the first nine hours of a month in Seoul shows the previous day). The `bump` input is ignored (a value other than empty or patch prints a warning); it stays so older
 callers keep working. Stage versions build on the latest `vX.Y.Z`, so a repository with no prod tag yet
 starts from the version in the first file listed in `files`. It also updates any adjacent `uv.lock` or `package-lock.json`.
 The publish step pushes the tag and, for production, the version commit after deployment succeeds.
@@ -49,3 +49,5 @@ path needs `pull-requests: write` on the job, the organization setting "Allow Gi
 to create and approve pull requests", and a ruleset that asks for no approval or status
 check. If it cannot merge either, the tag and release still go out and a warning says to
 raise the files in a PR.
+
+Tests: `python3 -m unittest discover -s actions/version` (the `test` workflow runs them).

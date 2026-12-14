@@ -4,7 +4,8 @@
 Production releases are calendar versions `vYYYY.M.N`: the year and month of the
 deploy (Asia/Seoul) and N, the deploy's number in that month counting from 1 —
 `v2026.12.7` is the seventh production deploy of December 2026. The day is on the
-GitHub release. Stage deploys are `vX.Y.Z-stageN`: the latest production version
+GitHub release (shown in UTC, so a deploy in the first nine hours of a month may show
+the previous day). Stage deploys are `vX.Y.Z-stageN`: the latest production version
 with a counter that starts at 0 and grows with each stage deploy of that version.
 Releases before the switch (`v0.9.98` and the like) stay as they are and sort below.
 
@@ -30,9 +31,8 @@ import re
 import subprocess
 import sys
 import tomllib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 PROD_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
@@ -153,14 +153,8 @@ def prod_versions(tags: list[str]) -> list[Version]:
     return sorted(tuple(map(int, m.groups())) for t in tags if (m := PROD_TAG.match(t)))
 
 
-ZONE = ZoneInfo("Asia/Seoul")
-
-
-def today() -> datetime:
-    # VERSION_DATE=YYYY-MM-DD pins the month (tests); otherwise the deploy's own time in Seoul.
-    if pinned := os.environ.get("VERSION_DATE"):
-        return datetime.fromisoformat(pinned)
-    return datetime.now(ZONE)
+# Korea has no daylight saving time: a fixed offset needs no tz database on the runner.
+SEOUL = timezone(timedelta(hours=9), "Asia/Seoul")
 
 
 def calendar_version(released: list[Version], now: datetime) -> Version:
@@ -195,7 +189,9 @@ def plan() -> None:
         semver = pep440 = fmt(version)
         existing = "true"
     elif environment == "prod":
-        version = calendar_version(released, today())
+        version = calendar_version(released, datetime.now(SEOUL))
+        if released and version <= released[-1]:
+            fail(f"v{fmt(version)} would not be newer than the latest release v{fmt(released[-1])}")
         if os.environ.get("BUMP", "") not in ("", "patch"):
             print(f"::warning::bump {os.environ['BUMP']!r} is ignored: production versions are vYYYY.M.N.")
         previous = f"v{fmt(released[-1])}" if released else ""
