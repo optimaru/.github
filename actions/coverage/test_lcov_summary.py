@@ -65,6 +65,26 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((t.lines_hit, t.lines_found), (2, 3))
         self.assertEqual((t.functions_hit, t.functions_found), (1, 2))
 
+    def test_cpp_names_with_commas(self):
+        # gcovr writes FN:<start>,<name>, and a demangled C++ name has commas of its own.
+        text = """SF:src/a.hpp
+FN:3,ns::f(int, int)
+FN:9,ns::g(std::pair<int, int>)
+FNDA:2,ns::f(int, int)
+FNDA:0,ns::g(std::pair<int, int>)
+DA:3,2
+DA:9,0
+end_of_record
+"""
+        files = {}
+        cov.parse_lcov(text, files)
+        t = cov.totals_of(files)
+        self.assertEqual((t.functions_hit, t.functions_found), (1, 2))
+        self.assertEqual(
+            sorted(files["src/a.hpp"].functions.items()),
+            [(("ns::f(int, int)", 3), 2), (("ns::g(std::pair<int, int>)", 9), 0)],
+        )
+
     def test_lcov2_fnl_fna(self):
         files = {}
         cov.parse_lcov(LCOV2, files)
