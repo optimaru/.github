@@ -1,0 +1,50 @@
+name: coverage
+description: >-
+  Line and function coverage from LCOV tracefiles, written to the job summary as one table
+  (a row per label and a total). Optionally fails below a minimum.
+
+inputs:
+  lcov:
+    description: >-
+      LCOV files or globs, one per line, each optionally `label=path`. Lines with the same label
+      merge into one row (test shards); without labels the table shows the total only.
+    required: true
+  title:
+    description: heading of the table in the job summary
+    required: false
+    default: Coverage
+  min-lines:
+    description: fail when total line coverage (percent) is below this; 0 = never
+    required: false
+    default: "0"
+  min-functions:
+    description: fail when total function coverage (percent) is below this; 0 = never
+    required: false
+    default: "0"
+  working-directory:
+    description: directory the paths in `lcov` are relative to
+    required: false
+    default: "."
+
+outputs:
+  lines:
+    description: total line coverage in percent (two decimals), empty when there are no lines
+    value: ${{ steps.summary.outputs.lines }}
+  functions:
+    description: total function coverage in percent (two decimals), empty without function records
+    value: ${{ steps.summary.outputs.functions }}
+
+runs:
+  using: composite
+  steps:
+    - id: summary
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        LCOV: ${{ inputs.lcov }}
+        TITLE: ${{ inputs.title }}
+        MIN_LINES: ${{ inputs.min-lines }}
+        MIN_FUNCTIONS: ${{ inputs.min-functions }}
+      run: >-
+        python3 "$GITHUB_ACTION_PATH/lcov_summary.py"
+        --title "$TITLE" --min-lines "$MIN_LINES" --min-functions "$MIN_FUNCTIONS" "$LCOV"
