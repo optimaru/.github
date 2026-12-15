@@ -89,12 +89,17 @@ def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
             current.lines[number] = current.lines.get(number, 0) + hits
         elif tag == "FN":
             # FN:<start>,<name> or FN:<start>,<end>,<name>
+            # A C++ name holds commas of its own ("f(int, int)"): the end line is there only when
+            # the second field is a number.
             parts = value.split(",", 2)
             try:
                 start = int(parts[0])
             except ValueError:
                 continue
-            name = parts[-1]
+            if len(parts) == 3 and parts[1].isdigit():
+                name = parts[2]
+            else:
+                name = value.partition(",")[2]
             fn_lines[name] = start
             current.functions.setdefault((name, start), 0)
             current.has_function_records = True
