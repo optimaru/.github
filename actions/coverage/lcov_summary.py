@@ -25,8 +25,8 @@ from dataclasses import dataclass, field
 @dataclass
 class FileCov:
     lines: dict[int, int] = field(default_factory=dict)
-    # function key (name, start line) -> hits
-    functions: dict[tuple[str, int], int] = field(default_factory=dict)
+    # function key (name, start line, nth function of that name in the record) -> hits
+    functions: dict[tuple[str, int, int], int] = field(default_factory=dict)
     has_function_records: bool = False
 
 
@@ -65,7 +65,10 @@ def pct(hit: int, found: int) -> float | None:
 def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
     """Add the records of one tracefile to `files`, keyed by prefix + the SF path as written."""
     current: FileCov | None = None
-    fn_lines: dict[str, int] = {}  # FN name -> start line, for FNDA
+    # FN name -> start lines in record order. Names need not be unique: Node calls every inline
+    # handler `onclick`, so the n-th FNDA of a name belongs to the n-th FN of that name.
+    fn_lines: dict[str, list[int]] = {}
+    fnda_seen: dict[str, int] = {}
     fnl: dict[str, int] = {}  # lcov 2 FNL index -> start line
     for raw in text.splitlines():
         line = raw.strip()
@@ -77,6 +80,7 @@ def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
         if tag == "SF":
             current = files.setdefault(prefix + value, FileCov())
             fn_lines = {}
+            fnda_seen = {}
             fnl = {}
         elif current is None:
             continue
@@ -100,8 +104,9 @@ def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
                 name = parts[2]
             else:
                 name = value.partition(",")[2]
-            fn_lines[name] = start
-            current.functions.setdefault((name, start), 0)
+            starts = fn_lines.setdefault(name, [])
+            current.functions.setdefault((name, start, len(starts)), 0)
+            starts.append(start)
             current.has_function_records = True
         elif tag == "FNDA":
             hits_text, _, name = value.partition(",")
@@ -109,7 +114,12 @@ def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
                 hits = int(float(hits_text))
             except ValueError:
                 continue
-            key = (name, fn_lines.get(name, 0))
+            starts = fn_lines.get(name, [])
+            nth = fnda_seen.get(name, 0)
+            fnda_seen[name] = nth + 1
+            if nth >= len(starts):  # more FNDA than FN of this name: count on the last one
+                nth = max(len(starts) - 1, 0)
+            key = (name, starts[nth] if starts else 0, nth)
             current.functions[key] = current.functions.get(key, 0) + hits
             current.has_function_records = True
         elif tag == "FNL":
@@ -128,7 +138,8 @@ def parse_lcov(text: str, files: dict[str, FileCov], prefix: str = "") -> None:
                 hits = int(float(parts[1]))
             except ValueError:
                 continue
-            key = (parts[2], fnl.get(parts[0], 0))
+            # FNL indexes are unique, so the index tells same-named functions apart.
+            key = (parts[2], fnl.get(parts[0], 0), int(parts[0]) if parts[0].isdigit() else 0)
             current.functions[key] = current.functions.get(key, 0) + hits
             current.has_function_records = True
         elif tag in ("FNF", "FNH"):
