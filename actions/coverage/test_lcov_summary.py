@@ -82,7 +82,7 @@ end_of_record
         self.assertEqual((t.functions_hit, t.functions_found), (1, 2))
         self.assertEqual(
             sorted(files["src/a.hpp"].functions.items()),
-            [(("ns::f(int, int)", 3), 2), (("ns::g(std::pair<int, int>)", 9), 0)],
+            [(("ns::f(int, int)", 3, 0), 2), (("ns::g(std::pair<int, int>)", 9, 0), 0)],
         )
 
     def test_lcov2_fnl_fna(self):
@@ -106,6 +106,27 @@ end_of_record
         t = cov.totals_of(files)
         self.assertIsNone(t.functions_pct)
         self.assertEqual(t.lines_pct, 50.0)
+
+    def test_same_name_twice_in_one_file(self):
+        # Node names every inline handler after its property: FNDA records pair with FN in order.
+        node = """SF:src/web/app.ts
+FN:10,onclick
+FN:20,onclick
+FN:30,onclick
+FNDA:1,onclick
+FNDA:0,onclick
+FNDA:2,onclick
+DA:10,1
+end_of_record
+"""
+        files = {}
+        cov.parse_lcov(node, files)
+        cov.parse_lcov(node.replace("FNDA:0,onclick", "FNDA:5,onclick"), files)  # a second shard
+        t = cov.totals_of(files)
+        self.assertEqual((t.functions_hit, t.functions_found), (3, 3))
+        files = {}
+        cov.parse_lcov(node, files)
+        self.assertEqual(cov.totals_of(files).functions_hit, 2)
 
     def test_same_name_in_two_files_counts_twice(self):
         files = {}
