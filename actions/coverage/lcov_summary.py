@@ -178,6 +178,11 @@ def fmt(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1f}%"
 
 
+def exact(value: float | None) -> str:
+    """Two decimals for failure messages: 92.96% must not read as the 93.0% the table shows."""
+    return "n/a" if value is None else f"{value:.2f}%"
+
+
 def counts(hit: int, found: int, has: bool = True) -> str:
     return f"{hit} / {found}" if has else "n/a"
 
@@ -253,9 +258,9 @@ def main(argv: list[str] | None = None) -> int:
 
     failed = []
     if args.min_lines and (total.lines_pct or 0.0) + 1e-9 < args.min_lines:
-        failed.append(f"line coverage {fmt(total.lines_pct)} is below {args.min_lines:g}%")
+        failed.append(f"line coverage {exact(total.lines_pct)} is below {args.min_lines:g}%")
     if args.min_functions and total.has_function_records and (total.functions_pct or 0.0) + 1e-9 < args.min_functions:
-        failed.append(f"function coverage {fmt(total.functions_pct)} is below {args.min_functions:g}%")
+        failed.append(f"function coverage {exact(total.functions_pct)} is below {args.min_functions:g}%")
     for message in failed:
         print(f"::error title=Coverage::{message}")
     return 1 if failed else 0
