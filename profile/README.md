@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/optimaru/optimaru#quick-start"><strong>Quick start</strong></a> ·
-  <a href="https://optimaru.github.io/optimaru/">Python docs</a> ·
+  <a href="https://optimaru.com/engine-docs/latest/">Python docs</a> ·
   <a href="https://app.optimaru.com/demos/vehicle-routing/">Try the routing demo</a> ·
   <a href="https://optimaru.com">Website</a>
 </p>
