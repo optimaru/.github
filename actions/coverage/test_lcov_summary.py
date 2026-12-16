@@ -153,7 +153,7 @@ class MainTest(unittest.TestCase):
             spec = f"py={d}/s1/lcov.info\npy={d}/s2/*.info\n"
             code, out = run(["--min-lines", "60", "--min-functions", "60", spec])
         self.assertEqual(code, 1)
-        self.assertIn("function coverage 50.0% is below 60%", out)
+        self.assertIn("function coverage 50.00% is below 60%", out)
         self.assertNotIn("line coverage", out.split("::error")[1] if "::error" in out else "")
 
     def test_missing_file(self):
