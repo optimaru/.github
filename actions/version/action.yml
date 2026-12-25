@@ -10,7 +10,7 @@ inputs:
     description: prod or stage
     required: true
   bump:
-    description: major, minor or patch (prod only); empty means patch
+    description: major, minor or patch (prod only); empty means patch. README says which to choose
     required: false
     default: patch
   files:

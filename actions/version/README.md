@@ -2,6 +2,20 @@
 
 Assigns and publishes release versions for optimaru deployment workflows.
 
+## Which bump to choose
+
+Every optimaru repository follows this rule. Pick the highest row that applies to anything in the release.
+
+| Bump | When |
+| --- | --- |
+| `major` | A large change: a redesign, or a contract that callers have to be rewritten for |
+| `minor` | A new feature, or any change to an existing schema, however small: a request or response field, an error code, a default, an event, a file format |
+| `patch` | Everything else: bug fixes, small improvements, refactoring, speed, wording, documentation |
+
+The rule is the same below 1.0. Libraries that are released by tag use it too.
+
+## How the version is written
+
 | Deploy | Tag | `pyproject.toml` | `package.json` | GitHub release |
 | --- | --- | --- | --- | --- |
 | prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor, patch (default; also when the caller passes an empty bump)) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
