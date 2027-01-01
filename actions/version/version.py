@@ -80,9 +80,6 @@ def summary(text: str) -> None:
             out.write(text + "\n")
 
 
-# --- versioned files -------------------------------------------------------------------------
-
-
 def project_table(text: str) -> tuple[int, int]:
     """Start and end offsets of the [project] table of a pyproject.toml."""
     start = re.search(r"(?m)^\[project\]\s*$", text)
@@ -141,9 +138,6 @@ def stamp(paths: list[Path], semver: str, pep440: str) -> list[Path]:
         else:
             write_package_json(path, semver)
     return [Path(p) for p in git("diff", "--name-only").splitlines()]
-
-
-# --- plan ------------------------------------------------------------------------------------
 
 
 def prod_versions(tags: list[str]) -> list[Version]:
@@ -210,9 +204,6 @@ def plan() -> None:
     )
     summary(f"### Version `{tag}` ({environment})")
     print(f"{environment}: {tag} (previous release: {previous or 'none'})")
-
-
-# --- publish ---------------------------------------------------------------------------------
 
 
 def run(*args: str) -> bool:

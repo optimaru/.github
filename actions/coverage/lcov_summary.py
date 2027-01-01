@@ -1,12 +1,12 @@
 """Summarize line and function coverage from LCOV files.
 
 Reads one or more LCOV tracefiles (from coverage.py `coverage lcov`, Vitest / c8 / Istanbul,
-gcovr, or Dart after `function_coverage`), merges records of the same source file (shards of one
-test run), and prints a Markdown table: one row per label plus a total. A function counts as
-covered when the tracefile says it was entered at least once (FNDA / FNA hits > 0).
+gcovr or Flutter), merges records of the same source file (shards of one test run), and prints a
+Markdown table: one row per label plus a total. A function counts as covered when the tracefile
+says it was entered at least once (FNDA / FNA hits > 0).
 
 Usage:
-  coverage.py [--title T] [--min-lines P] [--min-functions P] [--json OUT] SPEC [SPEC ...]
+  lcov_summary.py [--title T] [--min-lines P] [--min-functions P] SPEC [SPEC ...]
 
 SPEC is `path`, a glob, or `label=path-or-glob`. Specs with the same label are merged into one row.
 Exit status 1 when a minimum is not met, 2 when a spec matches no file.
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import glob
-import json
 import os
 import sys
 from dataclasses import dataclass, field
@@ -225,7 +224,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", default="Coverage")
     parser.add_argument("--min-lines", type=float, default=0.0)
     parser.add_argument("--min-functions", type=float, default=0.0)
-    parser.add_argument("--json", dest="json_out")
     args = parser.parse_args(argv)
 
     specs = [s for spec in args.specs for s in spec.splitlines() if s.strip()]
@@ -247,19 +245,13 @@ def main(argv: list[str] | None = None) -> int:
         with open(output_path, "a", encoding="utf-8") as fh:
             fh.write(f"lines={'' if total.lines_pct is None else f'{total.lines_pct:.2f}'}\n")
             fh.write(f"functions={'' if total.functions_pct is None else f'{total.functions_pct:.2f}'}\n")
-    if args.json_out:
-        data = {
-            "title": args.title,
-            "total": {"lines": total.lines_pct, "functions": total.functions_pct},
-            "rows": {label: {"lines": t.lines_pct, "functions": t.functions_pct} for label, t in rows},
-        }
-        with open(args.json_out, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=2)
 
     failed = []
     if args.min_lines and (total.lines_pct or 0.0) + 1e-9 < args.min_lines:
         failed.append(f"line coverage {exact(total.lines_pct)} is below {args.min_lines:g}%")
-    if args.min_functions and total.has_function_records and (total.functions_pct or 0.0) + 1e-9 < args.min_functions:
+    if args.min_functions and total.functions_pct is None:
+        failed.append(f"no function records, so the minimum of {args.min_functions:g}% cannot be checked")
+    elif args.min_functions and total.functions_pct + 1e-9 < args.min_functions:
         failed.append(f"function coverage {exact(total.functions_pct)} is below {args.min_functions:g}%")
     for message in failed:
         print(f"::error title=Coverage::{message}")

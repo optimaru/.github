@@ -155,6 +155,17 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("function coverage 50.00% is below 60%", out)
         self.assertNotIn("line coverage", out.split("::error")[1] if "::error" in out else "")
+        with tempfile.TemporaryDirectory() as d:
+            code, out = run(["--min-functions", "60", write(d, "lcov.info", DART_NO_FN)])
+        self.assertEqual(code, 1)
+        self.assertIn("no function records, so the minimum of 60% cannot be checked", out)
+
+    def test_without_a_minimum_missing_function_records_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = run([write(d, "lcov.info", DART_NO_FN)])
+        self.assertEqual(code, 0)
+        self.assertIn("n/a", out)
+        self.assertNotIn("::error", out)
 
     def test_missing_file(self):
         code, _ = run(["/nonexistent/*.info"])

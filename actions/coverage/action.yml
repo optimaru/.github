@@ -18,7 +18,7 @@ inputs:
     required: false
     default: "0"
   min-functions:
-    description: fail when total function coverage (percent) is below this; 0 = never
+    description: fail when total function coverage (percent) is below this or no tracefile has function records; 0 = never
     required: false
     default: "0"
   working-directory:
