@@ -5,7 +5,7 @@ a row per label and a total. Every test tool used in optimaru repositories can w
 
 | Stack | LCOV with function records |
 | --- | --- |
-| Python (pytest) | `pytest --cov --cov-report=lcov:lcov.info` (coverage.py 7.6 or newer writes `FN`/`FNDA`) |
+| Python (pytest) | `pytest --cov --cov-report=lcov:lcov.info` (coverage.py 7.6.2 or newer writes `FN`/`FNDA`) |
 | TypeScript / JavaScript | Vitest `coverage.provider: 'v8'` with the `lcov` reporter, or `c8 --reporter=lcov` |
 | C++ (gcc / clang) | `gcovr --lcov lcov.info` |
 | Dart / Flutter | `flutter test --coverage` writes lines only; add functions with the repository's own step, otherwise the column shows `n/a` and any `min-functions` fails |
