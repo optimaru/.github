@@ -249,7 +249,9 @@ def main(argv: list[str] | None = None) -> int:
     failed = []
     if args.min_lines and (total.lines_pct or 0.0) + 1e-9 < args.min_lines:
         failed.append(f"line coverage {exact(total.lines_pct)} is below {args.min_lines:g}%")
-    if args.min_functions and (total.functions_pct or 0.0) + 1e-9 < args.min_functions:
+    if args.min_functions and total.functions_pct is None:
+        failed.append(f"no function records, so the minimum of {args.min_functions:g}% cannot be checked")
+    elif args.min_functions and total.functions_pct + 1e-9 < args.min_functions:
         failed.append(f"function coverage {exact(total.functions_pct)} is below {args.min_functions:g}%")
     for message in failed:
         print(f"::error title=Coverage::{message}")

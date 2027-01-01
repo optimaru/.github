@@ -8,10 +8,13 @@ a row per label and a total. Every test tool used in optimaru repositories can w
 | Python (pytest) | `pytest --cov --cov-report=lcov:lcov.info` (coverage.py 7.6.2 or newer writes `FN`/`FNDA`) |
 | TypeScript / JavaScript | Vitest `coverage.provider: 'v8'` with the `lcov` reporter, or `c8 --reporter=lcov` |
 | C++ (gcc / clang) | `gcovr --lcov lcov.info` |
-| Dart / Flutter | `flutter test --coverage` writes lines only; add functions with the repository's own step, otherwise the column shows `n/a` and any `min-functions` fails |
+| Dart / Flutter | `flutter test --coverage` writes lines only; add functions with the repository's own step, otherwise the column shows `n/a` |
 
 A function counts as covered when it was entered at least once. Tracefiles under the same label
 merge record by record, so shards of one test run make one row.
+
+The minimums apply to the total. `min-functions` also fails when no tracefile has function records;
+a label without them is left out of the total when another label has some.
 
 ```yaml
 - uses: optimaru/.github/actions/coverage@main

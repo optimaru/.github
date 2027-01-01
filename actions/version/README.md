@@ -56,7 +56,8 @@ whose prod deploys run from tags use this: a dispatch workflow raises the versio
 The prod version commit is pushed to `main` with `GITHUB_TOKEN`, which starts no other workflow:
 
 - `main` takes the push: the tagged commit is on `main`.
-- `main` moved meanwhile: the commit is replayed on top and pushed.
+- `main` moved meanwhile: the commit is replayed on top and pushed. If it conflicts, nothing is pushed
+  and a warning says to raise the version files in a pull request by hand.
 - `main` only takes pull requests: the action opens `Release vX.Y.Z [skip ci]` from `release/vX.Y.Z`,
   squash-merges it and deletes the branch. The tag then sits on the release commit, one commit beside
   `main`, with the same files. The pull request needs:
