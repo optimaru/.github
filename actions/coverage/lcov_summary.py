@@ -1,9 +1,9 @@
 """Summarize line and function coverage from LCOV files.
 
 Reads one or more LCOV tracefiles (from coverage.py `coverage lcov`, Vitest / c8 / Istanbul,
-gcovr, or Dart after `function_coverage`), merges records of the same source file (shards of one
-test run), and prints a Markdown table: one row per label plus a total. A function counts as
-covered when the tracefile says it was entered at least once (FNDA / FNA hits > 0).
+gcovr or Flutter), merges records of the same source file (shards of one test run), and prints a
+Markdown table: one row per label plus a total. A function counts as covered when the tracefile
+says it was entered at least once (FNDA / FNA hits > 0).
 
 Usage:
   lcov_summary.py [--title T] [--min-lines P] [--min-functions P] SPEC [SPEC ...]
@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = []
     if args.min_lines and (total.lines_pct or 0.0) + 1e-9 < args.min_lines:
         failed.append(f"line coverage {exact(total.lines_pct)} is below {args.min_lines:g}%")
-    if args.min_functions and total.has_function_records and (total.functions_pct or 0.0) + 1e-9 < args.min_functions:
+    if args.min_functions and (total.functions_pct or 0.0) + 1e-9 < args.min_functions:
         failed.append(f"function coverage {exact(total.functions_pct)} is below {args.min_functions:g}%")
     for message in failed:
         print(f"::error title=Coverage::{message}")

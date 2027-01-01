@@ -18,7 +18,7 @@ The rule is the same below 1.0. Libraries that are released by tag use it too.
 
 | Deploy | Tag | `pyproject.toml` | `package.json` | GitHub release |
 | --- | --- | --- | --- | --- |
-| prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by the chosen bump (major, minor, patch (default; also when the caller passes an empty bump)) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
+| prod | `vX.Y.Z`: the latest `vX.Y.Z` raised by `bump` (patch when empty) | `X.Y.Z`, committed to `main` | `X.Y.Z`, committed to `main` | yes, notes generated since the previous release |
 | stage | `vX.Y.Z-stageN`: the latest `vX.Y.Z`, N counting up from 0 | `X.Y.Z+stageN` in the build only | `X.Y.Z-stageN` in the build only | no |
 
 If the repository has no `vX.Y.Z` tag, the action starts from the version in the first file
@@ -53,12 +53,15 @@ A run on a `vX.Y.Z` tag ref with `environment: prod` deploys that release as it 
 whose prod deploys run from tags use this: a dispatch workflow raises the version with
 `publish` and `release: false`, then starts the deploy on the new tag.
 
-The prod version commit is pushed to `main` with `GITHUB_TOKEN`, which starts no other
-workflow. If `main` moved meanwhile the commit is replayed on top. If `main` refuses the
-push (a ruleset that requires pull requests), the action opens a pull request
-`Release vX.Y.Z [skip ci]` from `release/vX.Y.Z`, squash-merges it and deletes the branch;
-the tag then sits on the release commit, one commit beside `main`, with the same files. That
-path needs `pull-requests: write` on the job, the organization setting "Allow GitHub Actions
-to create and approve pull requests", and a ruleset that asks for no approval or status
-check. If it cannot merge either, the tag and release still go out and a warning says to
-raise the files in a PR.
+The prod version commit is pushed to `main` with `GITHUB_TOKEN`, which starts no other workflow:
+
+- `main` takes the push: the tagged commit is on `main`.
+- `main` moved meanwhile: the commit is replayed on top and pushed.
+- `main` only takes pull requests: the action opens `Release vX.Y.Z [skip ci]` from `release/vX.Y.Z`,
+  squash-merges it and deletes the branch. The tag then sits on the release commit, one commit beside
+  `main`, with the same files. The pull request needs:
+  - `pull-requests: write` on the job,
+  - the organization setting "Allow GitHub Actions to create and approve pull requests",
+  - a ruleset that asks for no approval or status check.
+- Nothing worked: the tag and the release still go out, and a warning says to raise the version files
+  in a pull request by hand.
